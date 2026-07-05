@@ -1,0 +1,989 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>Fábrica Total — Formulario de Pedido | Total Tools</title>
+<meta name="description" content="Tu herramienta, nuestra prioridad. Formulario de pedido Total Tools.">
+<meta name="theme-color" content="#0A0E10">
+
+<!-- Tipografías: display industrial + cuerpo técnico HUD -->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Russo+One&family=Rajdhani:wght@500;600;700&display=swap" rel="stylesheet">
+
+<!-- GSAP incrustado localmente: funciona siempre, incluso sin internet -->
+<script src="libs/gsap.min.js"></script>
+
+<!-- Precarga de assets clave -->
+<link rel="preload" as="image" href="assets/heavy.webp">
+<link rel="preload" as="image" href="assets/logo.webp">
+
+<style>
+/* ============================================================
+   TOKENS — FÁBRICA TOTAL
+   Turquesa Total / Rojo Total / Blanco / Gris oscuro / Negro
+============================================================ */
+:root{
+  --teal:      #00B3A6;
+  --teal-hi:   #35E8DA;
+  --teal-deep: #05403D;
+  --red:       #E31E24;
+  --red-deep:  #8F0E12;
+  --white:     #F2F7F7;
+  --steel:     #232B31;
+  --steel-hi:  #46545C;
+  --black:     #0A0E10;
+  --metal-grad: linear-gradient(160deg,#39454C 0%,#161C20 45%,#2C363D 70%,#0F1418 100%);
+  --font-display:'Russo One',sans-serif;
+  --font-body:'Rajdhani',sans-serif;
+  --glow-teal: 0 0 12px rgba(0,179,166,.55), 0 0 34px rgba(0,179,166,.25);
+  --glow-red:  0 0 14px rgba(227,30,36,.6), 0 0 40px rgba(227,30,36,.3);
+}
+*{margin:0;padding:0;box-sizing:border-box}
+html,body{height:100%}
+body{
+  background:var(--black);
+  color:var(--white);
+  font-family:var(--font-body);
+  overflow-x:hidden;
+  -webkit-font-smoothing:antialiased;
+}
+img{display:block;max-width:100%}
+button{font-family:inherit;cursor:pointer;border:none;background:none;color:inherit}
+input,select{font-family:var(--font-body)}
+
+/* ============================================================
+   FONDO — LA FÁBRICA (capas de profundidad)
+============================================================ */
+#factory-bg{position:fixed;inset:0;z-index:0;pointer-events:none;overflow:hidden;
+  background:
+    radial-gradient(1200px 600px at 75% -10%, rgba(0,179,166,.14), transparent 60%),
+    radial-gradient(900px 500px at 10% 110%, rgba(227,30,36,.08), transparent 60%),
+    linear-gradient(180deg,#0C1214 0%,#0A0E10 55%,#06090A 100%);
+}
+/* piso metálico en perspectiva */
+#factory-bg .floor{position:absolute;left:-25%;right:-25%;bottom:0;height:38vh;
+  background:
+    repeating-linear-gradient(90deg, rgba(120,150,158,.14) 0 2px, transparent 2px 90px),
+    repeating-linear-gradient(0deg,  rgba(120,150,158,.10) 0 2px, transparent 2px 56px),
+    linear-gradient(180deg, rgba(20,28,32,.0), rgba(34,46,52,.55));
+  transform:perspective(700px) rotateX(58deg);
+  transform-origin:bottom center;
+  mask-image:linear-gradient(180deg,transparent,black 30%);
+  -webkit-mask-image:linear-gradient(180deg,transparent,black 30%);
+}
+/* vigas / estructura superior */
+#factory-bg .beams{position:absolute;top:0;left:0;right:0;height:22vh;
+  background:
+    repeating-linear-gradient(90deg, rgba(70,84,92,.22) 0 14px, transparent 14px 160px),
+    linear-gradient(180deg, rgba(16,22,25,.9), transparent);
+}
+/* tiras LED */
+.led{position:absolute;width:2px;top:0;bottom:0;background:linear-gradient(180deg,var(--teal-hi),transparent 70%);
+  opacity:.28;filter:blur(.5px);animation:ledPulse 4s ease-in-out infinite}
+.led.r{background:linear-gradient(180deg,var(--red),transparent 70%);opacity:.16}
+@keyframes ledPulse{0%,100%{opacity:.14}50%{opacity:.4}}
+/* pantallas holográficas flotantes */
+.holo{position:absolute;border:1px solid rgba(53,232,218,.35);border-radius:6px;
+  background:linear-gradient(180deg,rgba(0,179,166,.10),rgba(0,179,166,.02));
+  box-shadow:inset 0 0 24px rgba(0,179,166,.12), 0 0 18px rgba(0,179,166,.15);
+  animation:holoFloat 7s ease-in-out infinite;opacity:.5}
+.holo::before{content:"";position:absolute;inset:8px;
+  background:repeating-linear-gradient(0deg,rgba(53,232,218,.25) 0 1px,transparent 1px 7px)}
+@keyframes holoFloat{0%,100%{transform:translateY(0)}50%{transform:translateY(-12px)}}
+/* humo ligero */
+.smoke{position:absolute;width:60vw;height:60vw;border-radius:50%;
+  background:radial-gradient(circle, rgba(160,180,186,.06) 0%, transparent 65%);
+  filter:blur(30px);animation:smokeDrift 26s linear infinite}
+@keyframes smokeDrift{
+  0%{transform:translate(-10%,10%) scale(1)}
+  50%{transform:translate(15%,-6%) scale(1.25)}
+  100%{transform:translate(-10%,10%) scale(1)}
+}
+/* canvas Three.js: chispas / polvo */
+#fx{position:fixed;inset:0;z-index:1;pointer-events:none}
+/* scanlines sutiles encima de todo el fondo */
+#scan{position:fixed;inset:0;z-index:2;pointer-events:none;opacity:.05;
+  background:repeating-linear-gradient(0deg, #fff 0 1px, transparent 1px 4px)}
+
+/* ============================================================
+   HUD GENERAL
+============================================================ */
+#app{position:relative;z-index:3;min-height:100dvh;display:flex;flex-direction:column}
+.hud-top{display:flex;align-items:center;justify-content:space-between;
+  padding:12px 18px;gap:12px}
+.hud-title{display:flex;align-items:center;gap:10px}
+.hud-title img{height:40px;width:auto;filter:drop-shadow(0 0 8px rgba(0,179,166,.4))}
+.hud-title .t{font-family:var(--font-display);font-size:15px;letter-spacing:1px;line-height:1.1}
+.hud-title .t small{display:block;font-family:var(--font-body);font-weight:600;
+  color:var(--teal-hi);font-size:11px;letter-spacing:2.5px;text-transform:uppercase}
+.hud-actions{display:flex;gap:8px}
+.hud-btn{width:38px;height:38px;border-radius:9px;border:1px solid rgba(53,232,218,.35);
+  background:rgba(5,64,61,.35);color:var(--teal-hi);font-size:17px;display:grid;place-items:center;
+  transition:.2s}
+.hud-btn:hover{box-shadow:var(--glow-teal)}
+/* esquinas de HUD */
+.frame{position:fixed;width:26px;height:26px;border:2px solid rgba(53,232,218,.5);z-index:4;pointer-events:none}
+.frame.tl{top:8px;left:8px;border-right:none;border-bottom:none}
+.frame.tr{top:8px;right:8px;border-left:none;border-bottom:none}
+.frame.bl{bottom:8px;left:8px;border-right:none;border-top:none}
+.frame.br{bottom:8px;right:8px;border-left:none;border-top:none}
+
+/* ============================================================
+   PANTALLAS (secciones)
+============================================================ */
+.screen{display:none;flex:1;flex-direction:column}
+.screen.active{display:flex}
+
+/* ---------- PRELOADER ---------- */
+#preloader{position:fixed;inset:0;z-index:50;background:var(--black);
+  display:grid;place-items:center;transition:opacity .5s}
+#preloader .box{text-align:center}
+#preloader img{height:74px;margin:0 auto 18px;filter:drop-shadow(0 0 16px rgba(0,179,166,.6))}
+#preloader .bar{width:220px;height:6px;border-radius:4px;background:#14191d;overflow:hidden;margin:0 auto}
+#preloader .bar i{display:block;height:100%;width:0;background:linear-gradient(90deg,var(--teal),var(--teal-hi));
+  box-shadow:var(--glow-teal)}
+#preloader p{margin-top:10px;font-weight:600;letter-spacing:3px;font-size:11px;color:var(--teal-hi);text-transform:uppercase}
+
+/* ---------- BIENVENIDA ---------- */
+#welcome .stage{flex:1;display:grid;grid-template-columns:minmax(300px,44%) 1fr;
+  align-items:center;gap:24px;padding:10px 5vw 40px;max-width:1300px;margin:0 auto;width:100%}
+#welcome .heavy-wrap{position:relative;display:flex;justify-content:center}
+#welcome .heavy-wrap img.hero{width:min(420px,92%);
+  filter:drop-shadow(0 24px 40px rgba(0,0,0,.6)) drop-shadow(0 0 30px rgba(0,179,166,.18))}
+.platform{position:absolute;bottom:-6px;left:50%;transform:translateX(-50%);
+  width:78%;height:26px;border-radius:50%;
+  background:radial-gradient(ellipse at center, rgba(0,179,166,.4), transparent 70%);
+  filter:blur(6px)}
+#welcome .intro h1{font-family:var(--font-display);font-size:clamp(28px,4.4vw,52px);
+  line-height:1.05;text-transform:uppercase;text-shadow:0 4px 24px rgba(0,0,0,.6)}
+#welcome .intro h1 .accent{color:var(--teal-hi);text-shadow:var(--glow-teal)}
+#welcome .intro .role{margin:10px 0 18px;display:inline-block;padding:5px 14px;border-radius:6px;
+  border:1px solid rgba(227,30,36,.6);color:#FF6B6E;font-weight:700;letter-spacing:2px;
+  text-transform:uppercase;font-size:12px;background:rgba(143,14,18,.15)}
+.speech{position:relative;background:linear-gradient(160deg,rgba(14,22,25,.92),rgba(8,13,15,.92));
+  border:1px solid rgba(53,232,218,.4);border-radius:14px;padding:16px 18px;
+  box-shadow:inset 0 0 30px rgba(0,179,166,.06), 0 10px 30px rgba(0,0,0,.5);
+  font-size:clamp(16px,1.6vw,19px);font-weight:600;line-height:1.5;min-height:96px}
+.speech::before{content:"HEAVY · JEFE DE PRODUCCIÓN";position:absolute;top:-9px;left:14px;
+  font-size:10px;letter-spacing:2px;color:var(--teal-hi);background:var(--black);
+  padding:0 8px;font-weight:700}
+.speech .caret{display:inline-block;width:9px;height:18px;background:var(--teal-hi);
+  vertical-align:-3px;animation:caret 1s steps(1) infinite;box-shadow:var(--glow-teal)}
+@keyframes caret{50%{opacity:0}}
+.btn-mega{margin-top:24px;display:inline-flex;align-items:center;gap:12px;
+  font-family:var(--font-display);font-size:clamp(18px,2.2vw,26px);letter-spacing:2px;
+  padding:18px 46px;border-radius:12px;color:var(--black);text-transform:uppercase;
+  background:linear-gradient(160deg,var(--teal-hi),var(--teal) 55%,#028B81);
+  box-shadow:var(--glow-teal), inset 0 2px 0 rgba(255,255,255,.5);
+  transition:transform .15s}
+.btn-mega:hover{transform:translateY(-2px) scale(1.02)}
+.btn-mega:active{transform:scale(.98)}
+.btn-mega .tri{width:0;height:0;border-left:16px solid var(--black);
+  border-top:10px solid transparent;border-bottom:10px solid transparent}
+
+/* ---------- FORMULARIO (línea de producción) ---------- */
+#form .stage{flex:1;display:grid;grid-template-columns:minmax(280px,36%) 1fr;
+  gap:20px;padding:6px 4vw 26px;max-width:1340px;margin:0 auto;width:100%;align-items:stretch}
+/* columna Heavy */
+.heavy-col{position:relative;display:flex;flex-direction:column;justify-content:flex-end;gap:14px}
+.heavy-col .speech{z-index:2}
+.heavy-col img.heavy{width:min(340px,88%);margin:0 auto;
+  filter:drop-shadow(0 20px 34px rgba(0,0,0,.6)) drop-shadow(0 0 24px rgba(0,179,166,.15))}
+/* estación de trabajo */
+.station{position:relative;border-radius:18px;padding:22px clamp(16px,3vw,34px) 26px;
+  background:var(--metal-grad);
+  border:1px solid rgba(120,150,158,.25);
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.08), inset 0 0 60px rgba(0,0,0,.5), 0 20px 50px rgba(0,0,0,.55);
+  display:flex;flex-direction:column;gap:16px;overflow:hidden}
+.station::before{content:"";position:absolute;inset:0;pointer-events:none;
+  background:linear-gradient(115deg, transparent 30%, rgba(255,255,255,.05) 45%, transparent 60%)}
+.step-head{display:flex;align-items:center;gap:12px}
+.step-num{font-family:var(--font-display);font-size:20px;width:44px;height:44px;border-radius:50%;
+  display:grid;place-items:center;color:var(--black);
+  background:radial-gradient(circle at 30% 30%, #fff, var(--teal-hi) 35%, var(--teal) 80%);
+  box-shadow:var(--glow-teal)}
+.step-title{font-family:var(--font-display);font-size:clamp(18px,2.2vw,26px);
+  letter-spacing:1px;text-transform:uppercase}
+.step-body{display:grid;grid-template-columns:1fr minmax(200px,44%);gap:18px;align-items:start}
+.field label{display:block;font-weight:700;letter-spacing:1.5px;text-transform:uppercase;
+  font-size:12px;color:var(--teal-hi);margin-bottom:8px}
+.field input,.field select{width:100%;padding:14px 15px;font-size:17px;font-weight:600;
+  color:var(--white);background:rgba(6,10,12,.75);border:1px solid rgba(120,150,158,.35);
+  border-radius:10px;outline:none;transition:.2s;
+  box-shadow:inset 0 3px 10px rgba(0,0,0,.6)}
+.field input:focus,.field select:focus{border-color:var(--teal-hi);box-shadow:var(--glow-teal), inset 0 3px 10px rgba(0,0,0,.6)}
+.field .hint{margin-top:7px;font-size:13px;color:#9DB4BA;font-weight:600}
+.field .err{margin-top:7px;font-size:13px;color:#FF6B6E;font-weight:700;display:none}
+/* visor de máquina */
+.machine{position:relative;border-radius:14px;overflow:hidden;
+  border:1px solid rgba(0,179,166,.35);box-shadow:0 0 24px rgba(0,179,166,.12), inset 0 0 30px rgba(0,0,0,.6);
+  background:#0B1113}
+.machine img{width:100%;height:220px;object-fit:cover;object-position:center}
+.machine .tag{position:absolute;left:10px;bottom:10px;display:flex;align-items:center;gap:7px;
+  padding:6px 12px;border-radius:8px;background:rgba(6,12,13,.85);
+  border:1px solid rgba(53,232,218,.45);font-weight:700;font-size:13px;letter-spacing:.5px}
+.machine .tag .ok{color:#4BE38A;font-size:15px}
+.machine .flash{position:absolute;inset:0;background:rgba(53,232,218,.35);opacity:0;pointer-events:none}
+/* navegación */
+.step-nav{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-top:4px}
+.btn-ghost{padding:12px 20px;border-radius:10px;border:1px solid rgba(120,150,158,.4);
+  font-weight:700;letter-spacing:1px;text-transform:uppercase;font-size:13px;color:#B9CBD0;transition:.2s}
+.btn-ghost:hover{border-color:var(--teal-hi);color:var(--teal-hi)}
+.btn-next{font-family:var(--font-display);font-size:16px;letter-spacing:1.5px;text-transform:uppercase;
+  padding:14px 34px;border-radius:10px;color:var(--black);
+  background:linear-gradient(160deg,var(--teal-hi),var(--teal) 60%,#028B81);
+  box-shadow:var(--glow-teal), inset 0 2px 0 rgba(255,255,255,.5);transition:transform .15s}
+.btn-next:hover{transform:translateY(-2px)}
+.btn-next:disabled{opacity:.45;box-shadow:none;cursor:not-allowed;transform:none}
+
+/* ---------- CINTA TRANSPORTADORA DE PROGRESO (firma visual) ---------- */
+.conveyor{max-width:1340px;width:100%;margin:0 auto;padding:0 4vw 14px}
+.belt{position:relative;height:34px;border-radius:10px;overflow:hidden;
+  background:#10161A;border:1px solid rgba(120,150,158,.3);
+  box-shadow:inset 0 4px 14px rgba(0,0,0,.7)}
+.belt .tread{position:absolute;inset:0;
+  background:repeating-linear-gradient(90deg, rgba(120,150,158,.22) 0 3px, transparent 3px 22px);
+  animation:tread 1.1s linear infinite}
+@keyframes tread{to{transform:translateX(22px)}}
+.belt .fill{position:absolute;top:0;bottom:0;left:0;width:0%;
+  background:linear-gradient(90deg, rgba(0,179,166,.25), rgba(0,179,166,.55));
+  border-right:2px solid var(--teal-hi);box-shadow:var(--glow-teal)}
+.belt .cargo{position:absolute;top:50%;left:0;transform:translate(-50%,-50%);
+  width:46px;height:46px;border-radius:10px;overflow:hidden;
+  border:2px solid var(--teal-hi);box-shadow:var(--glow-teal);background:#0B1113}
+.belt .cargo img{width:100%;height:100%;object-fit:cover}
+.belt .pct{position:absolute;right:12px;top:50%;transform:translateY(-50%);
+  font-family:var(--font-display);font-size:17px;color:var(--teal-hi);text-shadow:var(--glow-teal)}
+
+/* ---------- RESUMEN ---------- */
+#summary .step-body{grid-template-columns:minmax(220px,40%) 1fr}
+.turntable{position:relative;display:grid;place-items:center;padding:16px 0 26px}
+.turntable .disc{position:absolute;bottom:6px;width:82%;height:34px;border-radius:50%;
+  background:
+    radial-gradient(ellipse at center, rgba(0,179,166,.5), rgba(0,179,166,.12) 55%, transparent 72%),
+    repeating-conic-gradient(rgba(255,255,255,.08) 0 6deg, transparent 6deg 12deg);
+  filter:blur(1px);animation:discSpin 6s linear infinite}
+@keyframes discSpin{to{transform:rotate(360deg)}}
+.turntable img{width:min(260px,86%);position:relative;z-index:1;
+  filter:drop-shadow(0 18px 26px rgba(0,0,0,.65)) drop-shadow(0 0 26px rgba(0,179,166,.3));
+  animation:toolFloat 3.4s ease-in-out infinite}
+@keyframes toolFloat{0%,100%{transform:translateY(0) rotate(-2deg)}50%{transform:translateY(-10px) rotate(2deg)}}
+.check-list{display:flex;flex-direction:column;gap:9px}
+.check-list .row{display:flex;justify-content:space-between;gap:14px;padding:10px 14px;border-radius:10px;
+  background:rgba(6,10,12,.6);border:1px solid rgba(120,150,158,.25);font-weight:600;font-size:15px}
+.check-list .row b{color:var(--teal-hi);font-weight:700;text-transform:uppercase;font-size:12px;letter-spacing:1px;
+  display:flex;align-items:center;gap:8px}
+.check-list .row b::before{content:"✔";color:#4BE38A}
+.check-list .row span{text-align:right;word-break:break-word}
+.btn-launch{margin-top:18px;width:100%;font-family:var(--font-display);
+  font-size:clamp(19px,2.4vw,27px);letter-spacing:2px;padding:20px;border-radius:14px;color:#fff;
+  text-transform:uppercase;
+  background:linear-gradient(160deg,#FF4046,var(--red) 55%,var(--red-deep));
+  box-shadow:var(--glow-red), inset 0 2px 0 rgba(255,255,255,.35);
+  animation:launchPulse 1.6s ease-in-out infinite;transition:transform .15s}
+.btn-launch:hover{transform:scale(1.02)}
+@keyframes launchPulse{0%,100%{box-shadow:var(--glow-red)}50%{box-shadow:0 0 26px rgba(227,30,36,.85),0 0 70px rgba(227,30,36,.4)}}
+
+/* ---------- CINEMÁTICA ---------- */
+#cinema{position:fixed;inset:0;z-index:40;background:var(--black);display:none;overflow:hidden}
+#cinema .shot{position:absolute;inset:0;opacity:0}
+#cinema .shot img{width:100%;height:100%;object-fit:cover}
+#cinema .shot::after{content:"";position:absolute;inset:0;
+  background:linear-gradient(180deg, rgba(10,14,16,.65), transparent 30% 65%, rgba(10,14,16,.8))}
+#cinema .bars::before,#cinema .bars::after{content:"";position:absolute;left:0;right:0;height:9vh;background:#000;z-index:3}
+#cinema .bars::before{top:0}#cinema .bars::after{bottom:0}
+#cinema .caption{position:absolute;left:0;right:0;bottom:14vh;text-align:center;z-index:4;
+  font-family:var(--font-display);font-size:clamp(22px,4.4vw,46px);letter-spacing:2px;
+  text-transform:uppercase;text-shadow:0 0 24px rgba(0,179,166,.7), 0 4px 16px rgba(0,0,0,.9);opacity:0}
+#cinema .skip{position:absolute;top:11vh;right:18px;z-index:5;padding:9px 16px;border-radius:8px;
+  border:1px solid rgba(255,255,255,.3);color:#CFDDE0;font-weight:700;letter-spacing:1.5px;font-size:12px;text-transform:uppercase}
+
+/* ---------- RELEVO HEAVY → DELFI ---------- */
+#handoff .stage{flex:1;display:grid;grid-template-columns:1fr 1fr;gap:22px;align-items:center;
+  padding:14px 5vw 40px;max-width:1200px;margin:0 auto;width:100%;perspective:1200px}
+.hand-card{display:flex;flex-direction:column;align-items:center;gap:14px;text-align:center}
+.hand-card img{width:min(280px,80%);
+  filter:drop-shadow(0 20px 34px rgba(0,0,0,.6)) drop-shadow(0 0 24px rgba(0,179,166,.16))}
+.hand-card .who{font-family:var(--font-display);letter-spacing:2px;font-size:13px;
+  padding:6px 14px;border-radius:7px;border:1px solid rgba(53,232,218,.4);color:var(--teal-hi);text-transform:uppercase}
+.hand-card .who.red{border-color:rgba(227,30,36,.55);color:#FF6B6E}
+.speech.delfi::before{content:"DELFI · LOGÍSTICA TOTAL"}
+.hand-arrow{position:absolute;left:50%;top:42%;transform:translate(-50%,-50%);
+  font-size:44px;color:var(--teal-hi);text-shadow:var(--glow-teal);opacity:0}
+#handoff .cta{grid-column:1/-1;text-align:center}
+
+/* ---------- SEGUIMIENTO ---------- */
+#tracking .wrap{flex:1;max-width:1250px;margin:0 auto;width:100%;padding:6px 4vw 34px;
+  display:flex;flex-direction:column;gap:18px}
+.track-head{display:grid;grid-template-columns:auto 1fr auto;gap:16px;align-items:center;
+  background:var(--metal-grad);border:1px solid rgba(120,150,158,.25);border-radius:16px;
+  padding:14px 18px;box-shadow:inset 0 1px 0 rgba(255,255,255,.08), 0 14px 34px rgba(0,0,0,.5)}
+.track-head img{width:86px;border-radius:12px;border:1px solid rgba(53,232,218,.4)}
+.track-head h2{font-family:var(--font-display);font-size:clamp(17px,2.4vw,24px);letter-spacing:1px;text-transform:uppercase}
+.track-head p{font-weight:600;color:#AFC4C9;margin-top:4px;font-size:14px}
+.btn-wsp{display:inline-flex;align-items:center;gap:9px;padding:13px 20px;border-radius:11px;
+  font-weight:700;letter-spacing:1px;font-size:14px;text-transform:uppercase;color:#06110C;
+  background:linear-gradient(160deg,#54F1A6,#25D366 60%,#128C4B);text-decoration:none;
+  box-shadow:0 0 16px rgba(37,211,102,.45), inset 0 2px 0 rgba(255,255,255,.4)}
+/* línea de estados */
+.timeline{display:grid;grid-template-columns:repeat(8,1fr);gap:10px}
+.state{position:relative;border-radius:14px;overflow:hidden;background:#0D1316;
+  border:1px solid rgba(120,150,158,.22);opacity:.42;transition:.4s;
+  box-shadow:inset 0 0 24px rgba(0,0,0,.55)}
+.state .img{height:110px;overflow:hidden}
+.state .img img{width:100%;height:100%;object-fit:cover;filter:grayscale(.8)}
+.state .txt{padding:10px 11px 12px}
+.state .n{position:absolute;top:8px;left:8px;width:26px;height:26px;border-radius:50%;
+  display:grid;place-items:center;font-family:var(--font-display);font-size:12px;color:var(--black);
+  background:var(--teal-hi);box-shadow:var(--glow-teal);z-index:2}
+.state .ico{font-size:17px}
+.state h4{font-family:var(--font-display);font-size:12px;letter-spacing:.7px;text-transform:uppercase;margin:5px 0 4px}
+.state p{font-size:12px;font-weight:600;color:#A9BEC4;line-height:1.35;display:none}
+.state.done{opacity:.8}
+.state.done .img img{filter:grayscale(.2)}
+.state.current{opacity:1;border-color:var(--teal-hi);box-shadow:var(--glow-teal), inset 0 0 24px rgba(0,0,0,.4);
+  transform:translateY(-4px)}
+.state.current .img img{filter:none;animation:statePulse 2.6s ease-in-out infinite}
+.state.current p{display:block}
+@keyframes statePulse{0%,100%{transform:scale(1)}50%{transform:scale(1.06)}}
+/* mensaje grande de Delfi para el estado actual */
+.delfi-line{display:grid;grid-template-columns:auto 1fr;gap:14px;align-items:end}
+.delfi-line img{width:min(150px,26vw);
+  filter:drop-shadow(0 14px 22px rgba(0,0,0,.6)) drop-shadow(0 0 18px rgba(0,179,166,.14))}
+/* demo controls */
+.demo-ctrl{display:flex;gap:10px;justify-content:center;flex-wrap:wrap}
+
+/* footer de confianza */
+.trust{display:flex;flex-wrap:wrap;gap:8px 26px;justify-content:center;align-items:center;
+  padding:14px 4vw 22px;font-weight:700;font-size:12.5px;letter-spacing:1px;color:#9FB6BC;text-transform:uppercase}
+.trust b{color:var(--teal-hi)} .trust .r{color:#FF6B6E}
+
+/* confeti canvas */
+#confetti{position:fixed;inset:0;z-index:45;pointer-events:none;display:none}
+
+/* ============================================================
+   RESPONSIVE
+============================================================ */
+@media (max-width:1024px){
+  #welcome .stage{grid-template-columns:1fr;text-align:center;gap:8px;padding-bottom:26px}
+  #welcome .heavy-wrap img.hero{width:min(300px,70%)}
+  #welcome .intro{display:flex;flex-direction:column;align-items:center}
+  #form .stage{grid-template-columns:1fr}
+  .heavy-col{flex-direction:row;align-items:flex-end;gap:10px}
+  .heavy-col img.heavy{width:120px;margin:0}
+  .heavy-col .speech{flex:1;min-height:76px;font-size:15px;padding:13px 14px}
+  .step-body{grid-template-columns:1fr}
+  .machine img{height:180px}
+  #summary .step-body{grid-template-columns:1fr}
+  #handoff .stage{grid-template-columns:1fr;gap:14px}
+  .hand-arrow{display:none}
+  .timeline{grid-template-columns:repeat(2,1fr)}
+  .state p{display:block}
+  .track-head{grid-template-columns:1fr}
+  .track-head img{display:none}
+}
+@media (max-width:520px){
+  .timeline{grid-template-columns:repeat(2,1fr)}
+  .btn-mega{padding:16px 30px}
+}
+@media (prefers-reduced-motion:reduce){
+  *,*::before,*::after{animation:none!important;transition:none!important}
+}
+</style>
+</head>
+<body>
+
+<!-- ===== FONDO FÁBRICA ===== -->
+<div id="factory-bg">
+  <div class="beams"></div>
+  <div class="led" style="left:12%"></div>
+  <div class="led r" style="left:31%;animation-delay:1.2s"></div>
+  <div class="led" style="left:57%;animation-delay:.6s"></div>
+  <div class="led" style="left:83%;animation-delay:2s"></div>
+  <div class="holo" style="top:14%;left:6%;width:130px;height:80px"></div>
+  <div class="holo" style="top:9%;right:8%;width:170px;height:95px;animation-delay:2.4s"></div>
+  <div class="smoke" style="left:-15%;bottom:-20%"></div>
+  <div class="smoke" style="right:-20%;top:-25%;animation-delay:9s"></div>
+  <div class="floor"></div>
+</div>
+<canvas id="fx"></canvas>
+<div id="scan"></div>
+<div class="frame tl"></div><div class="frame tr"></div>
+<div class="frame bl"></div><div class="frame br"></div>
+
+<!-- ===== PRELOADER ===== -->
+<div id="preloader">
+  <div class="box">
+    <img src="assets/logo.webp" alt="Total Tools">
+    <div class="bar"><i id="preFill"></i></div>
+    <p>Iniciando fábrica…</p>
+  </div>
+</div>
+
+<div id="app">
+
+  <!-- ===== HUD SUPERIOR ===== -->
+  <header class="hud-top">
+    <div class="hud-title">
+      <img src="assets/logo.webp" alt="Total Tools">
+      <div class="t">FORMULARIO DE PEDIDO<small>Tu herramienta, nuestra prioridad</small></div>
+    </div>
+    <div class="hud-actions">
+      <button class="hud-btn" id="btnSound" title="Sonido">🔊</button>
+    </div>
+  </header>
+
+  <!-- ===== CINTA DE PROGRESO ===== -->
+  <div class="conveyor" id="conveyor" style="visibility:hidden">
+    <div class="belt">
+      <div class="tread"></div>
+      <div class="fill" id="beltFill"></div>
+      <div class="cargo" id="beltCargo"><img src="assets/drill.webp" alt=""></div>
+      <div class="pct" id="beltPct">0%</div>
+    </div>
+  </div>
+
+  <!-- ===== BIENVENIDA ===== -->
+  <section class="screen active" id="welcome">
+    <div class="stage">
+      <div class="heavy-wrap">
+        <div class="platform"></div>
+        <img class="hero" src="assets/heavy.webp" alt="Heavy, Jefe de Producción">
+      </div>
+      <div class="intro">
+        <h1>¡Bienvenido a<br>la <span class="accent">Fábrica Total</span>!</h1>
+        <span class="role">Heavy · Jefe de Producción</span>
+        <div class="speech"><span id="welcomeTxt"></span><span class="caret"></span></div>
+        <button class="btn-mega" id="btnStart"><span class="tri"></span> COMENZAR</button>
+      </div>
+    </div>
+    <div class="trust">
+      <span>🛡 Garantía <b class="r">1 año</b></span>
+      <span>📱 WhatsApp <b>933 724 178</b></span>
+      <span>🌐 <b>totaltoolspe.com</b></span>
+      <span>🚚 Envíos a nivel <b>nacional</b></span>
+      <span>🔒 Pago <b>seguro</b></span>
+    </div>
+  </section>
+
+  <!-- ===== FORMULARIO ===== -->
+  <section class="screen" id="form">
+    <div class="stage">
+      <div class="heavy-col">
+        <div class="speech"><span id="heavyTxt"></span><span class="caret"></span></div>
+        <img class="heavy" src="assets/heavy.webp" alt="Heavy">
+      </div>
+      <div class="station" id="station"><!-- se rellena por JS --></div>
+    </div>
+  </section>
+
+  <!-- ===== RELEVO ===== -->
+  <section class="screen" id="handoff">
+    <div class="stage" style="position:relative">
+      <div class="hand-card" id="handHeavy">
+        <img src="assets/heavy-bye.webp" alt="Heavy se despide">
+        <span class="who red">De Producción</span>
+        <div class="speech" style="text-align:left"><span id="byeTxt"></span><span class="caret"></span></div>
+      </div>
+      <div class="hand-arrow" id="handArrow">➜</div>
+      <div class="hand-card" id="handDelfi" style="opacity:0">
+        <img src="assets/delfi-hola.webp" alt="Delfi te saluda">
+        <span class="who">A Logística</span>
+        <div class="speech delfi" style="text-align:left"><span id="delfiTxt"></span><span class="caret"></span></div>
+      </div>
+      <div class="cta" id="handCta" style="opacity:0">
+        <button class="btn-mega" id="btnTrack"><span class="tri"></span> VER SEGUIMIENTO</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- ===== SEGUIMIENTO ===== -->
+  <section class="screen" id="tracking">
+    <div class="wrap">
+      <div class="track-head">
+        <img src="assets/drill.webp" alt="Tu herramienta">
+        <div>
+          <h2 id="trackTitle">Seguimiento de tu pedido</h2>
+          <p id="trackSub">Delfi cuida tu pedido hasta que llegue a tus manos.</p>
+        </div>
+        <a class="btn-wsp" id="btnWsp" target="_blank" rel="noopener">📱 Confirmar por WhatsApp</a>
+      </div>
+
+      <div class="delfi-line">
+        <img src="assets/delfi.webp" alt="Delfi">
+        <div class="speech delfi"><span id="stateTxt"></span><span class="caret"></span></div>
+      </div>
+
+      <div class="timeline" id="timeline"><!-- estados por JS --></div>
+
+      <div class="demo-ctrl">
+        <button class="btn-ghost" id="btnPrevState">◀ Estado anterior</button>
+        <button class="btn-next" id="btnNextState">Siguiente estado ▶</button>
+      </div>
+    </div>
+    <div class="trust">
+      <span>⏱ Seguimiento <b>en tiempo real</b></span>
+      <span>📱 WhatsApp <b>933 724 178</b></span>
+      <span>🛡 Garantía <b class="r">1 año</b></span>
+    </div>
+  </section>
+
+</div>
+
+<!-- ===== CINEMÁTICA ===== -->
+<div id="cinema">
+  <div class="shot" id="shot1"><img src="assets/cine1.webp" alt=""></div>
+  <div class="shot" id="shot2"><img src="assets/cine2.webp" alt=""></div>
+  <div class="bars"></div>
+  <div class="caption" id="cineCap"></div>
+  <button class="skip" id="btnSkip">Saltar ▶▶</button>
+</div>
+
+<canvas id="confetti"></canvas>
+
+<script>
+/* ============================================================
+   CONFIGURACIÓN — EDITA AQUÍ ✏️
+============================================================ */
+const CONFIG = {
+  WHATSAPP: '51933724178',          // número que recibe los pedidos
+  FIREBASE: {                        // opcional: deja projectId vacío para desactivar
+    projectId: '',                   // ej: 'total-tools-xxxxx'
+    apiKey: '',
+    collection: 'pedidos_fabrica'
+  }
+};
+
+/* Mensajes de Heavy (uno por paso, nunca se repiten) */
+const HEAVY = {
+  welcome: 'Bienvenido a la Fábrica Total. Soy Heavy, Jefe de Producción. Aquí no solo compras herramientas: fabricamos una experiencia. Comencemos.',
+  1: 'Perfecto. Ya sabemos quién recibirá esta herramienta.',
+  2: 'Excelente. Ya instalé el módulo de comunicación. Ahora podremos avisarte cada avance.',
+  3: 'Buena elección. Estoy preparando la mejor ruta para el envío.',
+  4: 'Destino confirmado. Nuestros operadores ya conocen la ubicación.',
+  5: 'Control de seguridad aprobado.',
+  6: 'Producción programada.',
+  7: 'Trabajo terminado. La herramienta está lista para ingresar a producción.',
+  bye: 'Mi trabajo terminó. Ahora mi compañero Delfi se encargará del resto.'
+};
+const DELFI_HOLA = 'Hola. Soy Delfi. Ahora cuidaré tu pedido hasta que llegue a tus manos.';
+
+/* Pasos del formulario */
+const STEPS = [
+  { id:'nombre',  num:1, title:'Nombre',            pct:10, img:'assets/p1.webp', tag:'Chasis colocado',
+    label:'Tu nombre completo', type:'text', placeholder:'Escribe tu nombre',
+    hint:'Un brazo robótico está colocando el chasis…',
+    validate:v=>v.trim().length>=3 || 'Escribe tu nombre completo (mínimo 3 letras).' },
+  { id:'whatsapp',num:2, title:'WhatsApp',          pct:20, img:'assets/p2.webp', tag:'Motor Brushless instalado',
+    label:'Tu número de WhatsApp', type:'tel', placeholder:'9XX XXX XXX',
+    hint:'Instalando el motor Brushless…',
+    validate:v=>/^9\d{8}$/.test(v.replace(/\s/g,'')) || 'Ingresa un celular peruano válido (9 dígitos, empieza en 9).' },
+  { id:'metodo',  num:3, title:'Método de envío',   pct:30, img:'assets/p3.webp', tag:'Ruta seleccionada',
+    label:'Método de envío', type:'select',
+    options:['Envío a agencia (Shalom)','Delivery en Lima','Recojo en tienda'],
+    hint:'Un camión Total se prepara para la ruta…',
+    validate:v=>!!v || 'Selecciona un método de envío.' },
+  { id:'destino', num:4, title:'Agencia o dirección',pct:45, img:'assets/p4.webp', tag:'Empuñadura colocada',
+    label:'Agencia o dirección', type:'text', placeholder:'Escribe la agencia o dirección',
+    hint:'El robot está colocando la empuñadura…',
+    validate:v=>v.trim().length>=4 || 'Indica la agencia o la dirección de entrega.' },
+  { id:'dni',     num:5, title:'DNI',               pct:60, img:'assets/p5.webp', tag:'Código QR generado',
+    label:'Tu número de DNI', type:'tel', placeholder:'Escribe tu DNI',
+    hint:'La impresora industrial genera tu etiqueta y código QR…',
+    validate:v=>/^\d{8}$/.test(v.trim()) || 'El DNI debe tener 8 dígitos.' },
+  { id:'fecha',   num:6, title:'Fecha',             pct:80, img:'assets/p6.webp', tag:'Herramienta al horno',
+    label:'Fecha de entrega deseada', type:'date',
+    hint:'La herramienta entra al horno industrial. Fuego y brillo…',
+    validate:v=>{ if(!v) return 'Selecciona una fecha.';
+      const d=new Date(v+'T12:00:00'), hoy=new Date(); hoy.setHours(0,0,0,0);
+      return d>=hoy || 'La fecha no puede ser pasada.'; } }
+];
+
+/* Estados de seguimiento (Delfi) */
+const STATES = [
+  { ico:'📋', t:'Pedido recibido', img:'assets/t1.webp', msg:'¡Hola! Tu pedido ha sido recibido correctamente.' },
+  { ico:'⚙️', t:'En preparación', img:'assets/t2.webp', msg:'Los especialistas ya están revisando tu herramienta.' },
+  { ico:'📦', t:'Empaque',        img:'assets/t3.webp', msg:'Todo va perfecto. Estamos protegiendo tu compra.' },
+  { ico:'🚚', t:'Despachado',     img:'assets/t4.webp', msg:'¡Ya salió de nuestra tienda! Tu pedido comenzó su viaje.' },
+  { ico:'🗺️', t:'En tránsito',    img:'assets/t5.webp', msg:'Estoy siguiendo el recorrido en tiempo real. Todo marcha según lo previsto.' },
+  { ico:'🏢', t:'En agencia',     img:'assets/t6.webp', msg:'Tu pedido llegó a la agencia. Muy pronto podrás recogerlo.' },
+  { ico:'🛵', t:'Delivery',       img:'assets/t7.webp', msg:'El repartidor ya va rumbo a tu dirección. Prepárate para recibir tu herramienta.' },
+  { ico:'🎉', t:'Entregado',      img:'assets/t8.webp', msg:'¡Entrega completada! Gracias por confiar en nosotros.' }
+];
+
+/* ============================================================
+   ESTADO GLOBAL
+============================================================ */
+const data = {};           // respuestas del cliente
+let stepIdx = 0;           // paso actual (0-based)
+let stateIdx = 0;          // estado de seguimiento actual
+let soundOn = true;
+const $ = s => document.querySelector(s);
+const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+/* ============================================================
+   SONIDO INDUSTRIAL (WebAudio, sin archivos)
+============================================================ */
+let AC = null;
+function audio(){ if(!AC){ try{ AC = new (window.AudioContext||window.webkitAudioContext)(); }catch(e){} } return AC; }
+function tone(freq, dur, type='square', vol=.06, slide=0){
+  const ac=audio(); if(!ac||!soundOn) return;
+  const o=ac.createOscillator(), g=ac.createGain();
+  o.type=type; o.frequency.setValueAtTime(freq, ac.currentTime);
+  if(slide) o.frequency.exponentialRampToValueAtTime(Math.max(30,freq+slide), ac.currentTime+dur);
+  g.gain.setValueAtTime(vol, ac.currentTime);
+  g.gain.exponentialRampToValueAtTime(.0001, ac.currentTime+dur);
+  o.connect(g).connect(ac.destination); o.start(); o.stop(ac.currentTime+dur);
+}
+function noise(dur, vol=.05){
+  const ac=audio(); if(!ac||!soundOn) return;
+  const buf=ac.createBuffer(1, ac.sampleRate*dur, ac.sampleRate);
+  const ch=buf.getChannelData(0);
+  for(let i=0;i<ch.length;i++) ch[i]=(Math.random()*2-1)*(1-i/ch.length);
+  const s=ac.createBufferSource(), g=ac.createGain(), f=ac.createBiquadFilter();
+  f.type='lowpass'; f.frequency.value=900;
+  g.gain.value=vol; s.buffer=buf;
+  s.connect(f).connect(g).connect(ac.destination); s.start();
+}
+const sfx = {
+  clank(){ tone(180,.09,'square',.07); setTimeout(()=>tone(120,.14,'square',.05),60); noise(.12,.04); },
+  servo(){ tone(340,.35,'sawtooth',.03,220); },
+  whoosh(){ noise(.4,.06); tone(90,.4,'sine',.05,-40); },
+  ok(){ tone(660,.09,'sine',.06); setTimeout(()=>tone(990,.14,'sine',.06),90); },
+  furnace(){ noise(.9,.07); tone(55,.9,'sawtooth',.05,15); },
+  launch(){ tone(70,.9,'sawtooth',.08,260); noise(.9,.08); },
+  chime(){ [523,659,784,1046].forEach((f,i)=>setTimeout(()=>tone(f,.22,'sine',.06),i*110)); }
+};
+$('#btnSound').addEventListener('click', e=>{
+  soundOn=!soundOn; e.currentTarget.textContent = soundOn?'🔊':'🔇';
+});
+
+/* ============================================================
+   MÁQUINA DE ESCRIBIR (diálogos)
+============================================================ */
+let typeTimer=null;
+function typeInto(el, text, speed=18, done){
+  clearInterval(typeTimer); el.textContent='';
+  if(reduced){ el.textContent=text; done&&done(); return; }
+  let i=0;
+  typeTimer=setInterval(()=>{
+    el.textContent=text.slice(0,++i);
+    if(i>=text.length){ clearInterval(typeTimer); done&&done(); }
+  },speed);
+}
+
+/* ============================================================
+   PARTÍCULAS DE FÁBRICA — canvas puro, sin dependencias
+   (chispas turquesa flotando + brasas rojas subiendo del horno)
+============================================================ */
+(function fx(){
+  if(reduced) return;
+  const cv=$('#fx'); const ctx=cv.getContext('2d'); if(!ctx) return;
+  let W,H,dpr;
+  function resize(){ dpr=Math.min(devicePixelRatio||1,1.5); W=innerWidth; H=innerHeight;
+    cv.width=W*dpr; cv.height=H*dpr; ctx.setTransform(dpr,0,0,dpr,0,0); }
+  addEventListener('resize',resize); resize();
+  // chispas turquesa (dispersas, deriva lateral)
+  const sparks=Array.from({length:70},()=>({
+    x:Math.random()*W, y:Math.random()*H, r:.6+Math.random()*1.6,
+    vx:.1+Math.random()*.35, ph:Math.random()*Math.PI*2, sp:.4+Math.random()*.8
+  }));
+  // brasas rojas (suben desde abajo)
+  const embers=Array.from({length:26},()=>reseed({}, true));
+  function reseed(e){ e.x=Math.random()*W; e.y=H+Math.random()*40;
+    e.r=.8+Math.random()*1.8; e.vy=.4+Math.random()*1.1; e.vx=(Math.random()-.5)*.3;
+    e.life=Math.random(); return e; }
+  let t=0;
+  (function loop(){ requestAnimationFrame(loop); t+=.016;
+    ctx.clearRect(0,0,W,H);
+    // sparks
+    for(const s of sparks){ s.x+=s.vx; s.y+=Math.sin(t*s.sp+s.ph)*.25;
+      if(s.x>W+4)s.x=-4;
+      const a=.25+.35*(0.5+0.5*Math.sin(t*s.sp+s.ph));
+      ctx.beginPath(); ctx.fillStyle='rgba(53,232,218,'+a+')';
+      ctx.arc(s.x,s.y,s.r,0,7); ctx.fill(); }
+    // embers
+    for(const e of embers){ e.y-=e.vy; e.x+=e.vx; e.life-=.004;
+      if(e.y<-10||e.life<=0) reseed(e);
+      ctx.beginPath(); ctx.fillStyle='rgba(227,82,30,'+(.15+.4*e.life)+')';
+      ctx.arc(e.x,e.y,e.r,0,7); ctx.fill(); }
+  })();
+})();
+
+/* ============================================================
+   PRELOADER
+============================================================ */
+window.addEventListener('load',()=>{
+  gsap.to('#preFill',{width:'100%',duration:.9,ease:'power2.out',onComplete(){
+    gsap.to('#preloader',{opacity:0,duration:.45,onComplete(){ $('#preloader').style.display='none'; }});
+    typeInto($('#welcomeTxt'), HEAVY.welcome, 16);
+    gsap.from('#welcome .heavy-wrap',{x:-60,opacity:0,duration:.9,ease:'power3.out'});
+    gsap.from('#welcome .intro',{x:40,opacity:0,duration:.9,ease:'power3.out',delay:.15});
+  }});
+});
+
+/* ============================================================
+   NAVEGACIÓN DE PANTALLAS
+============================================================ */
+function show(id){
+  document.querySelectorAll('.screen').forEach(s=>s.classList.remove('active'));
+  $('#'+id).classList.add('active');
+  window.scrollTo({top:0,behavior:'smooth'});
+}
+
+/* ============================================================
+   FORMULARIO — construir estación por paso
+============================================================ */
+function setBelt(pct){
+  gsap.to('#beltFill',{width:pct+'%',duration:.8,ease:'power2.inOut'});
+  gsap.to('#beltCargo',{left:pct+'%',duration:.8,ease:'power2.inOut'});
+  const o={v:parseInt($('#beltPct').textContent)||0};
+  gsap.to(o,{v:pct,duration:.8,ease:'power2.inOut',onUpdate(){ $('#beltPct').textContent=Math.round(o.v)+'%'; }});
+}
+
+function renderStep(i){
+  const s=STEPS[i];
+  const prev=data[s.id]||'';
+  const fieldHtml = s.type==='select'
+    ? `<select id="fld">
+         <option value="">Seleccionar opción</option>
+         ${s.options.map(o=>`<option ${o===prev?'selected':''}>${o}</option>`).join('')}
+       </select>`
+    : `<input id="fld" type="${s.type}" placeholder="${s.placeholder||''}" value="${prev}"
+         ${s.type==='date'?`min="${new Date().toISOString().slice(0,10)}"`:''}
+         ${s.type==='tel'?'inputmode="numeric"':''} autocomplete="off">`;
+
+  $('#station').innerHTML = `
+    <div class="step-head">
+      <span class="step-num">${s.num}</span>
+      <span class="step-title">${s.title}</span>
+    </div>
+    <div class="step-body">
+      <div class="field">
+        <label for="fld">${s.label}</label>
+        ${fieldHtml}
+        <div class="hint">🤖 ${s.hint}</div>
+        <div class="err" id="err"></div>
+      </div>
+      <div class="machine">
+        <img src="${s.img}" alt="${s.tag}">
+        <div class="flash"></div>
+        <div class="tag"><span class="ok">✔</span> ${s.tag}</div>
+      </div>
+    </div>
+    <div class="step-nav">
+      <button class="btn-ghost" id="btnBack" ${i===0?'style="visibility:hidden"':''}>◀ Atrás</button>
+      <button class="btn-next" id="btnNext">Siguiente ▶</button>
+    </div>`;
+
+  // animación de entrada: la estación llega por rodillos
+  gsap.fromTo('#station',{x:80,opacity:0},{x:0,opacity:1,duration:.55,ease:'power3.out'});
+  gsap.fromTo('.machine',{scale:.92,opacity:0},{scale:1,opacity:1,duration:.6,delay:.15,ease:'back.out(1.6)'});
+  gsap.fromTo('.machine .flash',{opacity:.9},{opacity:0,duration:.7,delay:.2});
+  gsap.fromTo('.machine .tag',{y:14,opacity:0},{y:0,opacity:1,duration:.4,delay:.5});
+  sfx.servo(); setTimeout(sfx.clank,420);
+  if(s.id==='fecha') setTimeout(sfx.furnace,300);
+
+  typeInto($('#heavyTxt'), HEAVY[s.num], 18);
+
+  const fld=$('#fld');
+  fld.addEventListener('keydown',e=>{ if(e.key==='Enter'){ e.preventDefault(); next(); } });
+  $('#btnNext').addEventListener('click',next);
+  $('#btnBack').addEventListener('click',()=>{ if(stepIdx>0){ stepIdx--; renderStep(stepIdx); setBelt(stepIdx===0?0:STEPS[stepIdx-1].pct); } });
+  setTimeout(()=>fld.focus({preventScroll:true}),650);
+
+  function next(){
+    const v=fld.value;
+    const r=s.validate(v);
+    if(r!==true){ const e=$('#err'); e.textContent='⚠ '+r; e.style.display='block';
+      gsap.fromTo('#fld',{x:-6},{x:0,duration:.3,ease:'elastic.out(1,.3)'}); tone(160,.15,'square',.06); return; }
+    data[s.id]=(s.type==='tel')?v.replace(/\s/g,''):v.trim();
+    sfx.ok(); setBelt(s.pct);
+    if(stepIdx<STEPS.length-1){ stepIdx++; renderStep(stepIdx); }
+    else renderSummary();
+  }
+}
+
+/* ============================================================
+   PASO 7 — RESUMEN
+============================================================ */
+function renderSummary(){
+  typeInto($('#heavyTxt'), HEAVY[7], 18);
+  const rows=[
+    ['Nombre',data.nombre],['WhatsApp',data.whatsapp],['Método de envío',data.metodo],
+    ['Agencia o dirección',data.destino],['DNI',data.dni],['Fecha',fmtFecha(data.fecha)]
+  ].map(([k,v])=>`<div class="row"><b>${k}</b><span>${v}</span></div>`).join('');
+
+  $('#station').innerHTML = `
+    <div class="step-head">
+      <span class="step-num">7</span>
+      <span class="step-title">Resumen</span>
+    </div>
+    <div class="step-body">
+      <div class="turntable">
+        <div class="disc"></div>
+        <img src="assets/drill.webp" alt="Tu herramienta terminada">
+      </div>
+      <div>
+        <div class="check-list">${rows}</div>
+        <button class="btn-launch" id="btnLaunch">🚀 INICIAR FABRICACIÓN</button>
+      </div>
+    </div>`;
+  gsap.fromTo('#station',{x:80,opacity:0},{x:0,opacity:1,duration:.55,ease:'power3.out'});
+  gsap.fromTo('.turntable img',{scale:.7,opacity:0},{scale:1,opacity:1,duration:.8,ease:'back.out(1.5)',delay:.2});
+  setBelt(100); sfx.chime();
+  $('#btnLaunch').addEventListener('click',startCinematic);
+}
+function fmtFecha(v){
+  try{ return new Date(v+'T12:00:00').toLocaleDateString('es-PE',{weekday:'long',day:'numeric',month:'long'}); }
+  catch(e){ return v; }
+}
+
+/* ============================================================
+   CINEMÁTICA — INICIAR FABRICACIÓN
+============================================================ */
+let cineTl=null;
+function startCinematic(){
+  savePedido();                       // guarda en Firebase si está configurado
+  const cine=$('#cinema'); cine.style.display='block';
+  sfx.launch(); setTimeout(sfx.clank,600); setTimeout(sfx.whoosh,1400); setTimeout(sfx.clank,2600);
+  const cap=$('#cineCap');
+  cineTl=gsap.timeline({onComplete:endCinematic});
+  cineTl
+    .fromTo('#cinema',{opacity:0},{opacity:1,duration:.4})
+    // Toma 1: la herramienta entra a la banda, los robots trabajan
+    .fromTo('#shot1',{opacity:0},{opacity:1,duration:.5})
+    .fromTo('#shot1 img',{scale:1.25,xPercent:6},{scale:1,xPercent:-4,duration:3.6,ease:'none'},'<')
+    .call(()=>{ cap.textContent='¡FABRICACIÓN INICIADA!'; })
+    .fromTo(cap,{opacity:0,y:24},{opacity:1,y:0,duration:.5},'-=3.2')
+    .to(cap,{opacity:0,duration:.4},'-=0.6')
+    .to('#shot1',{opacity:0,duration:.5})
+    // Toma 2: la herramienta avanza a logística
+    .fromTo('#shot2',{opacity:0},{opacity:1,duration:.5},'<')
+    .fromTo('#shot2 img',{scale:1.28,xPercent:-6},{scale:1.02,xPercent:5,duration:3.6,ease:'none'},'<')
+    .call(()=>{ cap.textContent='TU HERRAMIENTA AVANZA A LOGÍSTICA'; sfx.whoosh(); })
+    .fromTo(cap,{opacity:0,y:24},{opacity:1,y:0,duration:.5},'-=3.2')
+    .to(cap,{opacity:0,duration:.4},'-=0.5')
+    .to('#cinema',{opacity:0,duration:.6});
+  $('#btnSkip').onclick=()=>{ cineTl.progress(1); };
+}
+function endCinematic(){
+  $('#cinema').style.display='none';
+  $('#conveyor').style.visibility='hidden';
+  show('handoff');
+  // Heavy se despide (no desaparece abruptamente)
+  gsap.fromTo('#handHeavy',{x:-50,opacity:0},{x:0,opacity:1,duration:.7,ease:'power3.out'});
+  typeInto($('#byeTxt'), HEAVY.bye, 20, ()=>{
+    // la cámara "gira": entra Delfi
+    gsap.to('#handArrow',{opacity:1,duration:.4});
+    gsap.fromTo('#handDelfi',{rotationY:70,x:70,opacity:0},
+      {rotationY:0,x:0,opacity:1,duration:.9,ease:'power3.out',delay:.3,onComplete(){
+        sfx.ok();
+        typeInto($('#delfiTxt'), DELFI_HOLA, 20, ()=>{
+          gsap.to('#handCta',{opacity:1,duration:.5});
+        });
+      }});
+  });
+}
+$('#btnTrack').addEventListener('click',()=>{ show('tracking'); initTracking(); });
+
+/* ============================================================
+   SEGUIMIENTO — DELFI
+============================================================ */
+function initTracking(){
+  $('#trackTitle').textContent = `Pedido de ${data.nombre||'cliente'} · en producción`;
+  const tl=$('#timeline');
+  tl.innerHTML = STATES.map((s,i)=>`
+    <div class="state" data-i="${i}">
+      <span class="n">${i+1}</span>
+      <div class="img"><img src="${s.img}" alt="${s.t}" loading="lazy"></div>
+      <div class="txt"><span class="ico">${s.ico}</span><h4>${s.t}</h4><p>${s.msg}</p></div>
+    </div>`).join('');
+  // enlace WhatsApp con el resumen del pedido
+  const msg = encodeURIComponent(
+`🏭 *PEDIDO — FÁBRICA TOTAL*
+👤 Nombre: ${data.nombre}
+📱 WhatsApp: ${data.whatsapp}
+🚚 Envío: ${data.metodo}
+📍 Destino: ${data.destino}
+🪪 DNI: ${data.dni}
+📅 Fecha deseada: ${fmtFecha(data.fecha)}`);
+  $('#btnWsp').href=`https://wa.me/${CONFIG.WHATSAPP}?text=${msg}`;
+  stateIdx=0; paintState();
+  $('#btnNextState').onclick=()=>{ if(stateIdx<STATES.length-1){ stateIdx++; paintState(); } };
+  $('#btnPrevState').onclick=()=>{ if(stateIdx>0){ stateIdx--; paintState(); } };
+}
+function paintState(){
+  document.querySelectorAll('.state').forEach((el,i)=>{
+    el.classList.toggle('done', i<stateIdx);
+    el.classList.toggle('current', i===stateIdx);
+  });
+  const s=STATES[stateIdx];
+  typeInto($('#stateTxt'), s.msg, 16);
+  sfx.clank();
+  const cur=document.querySelector('.state.current');
+  if(cur){ gsap.fromTo(cur,{scale:.96},{scale:1,duration:.4,ease:'back.out(2)'});
+    cur.scrollIntoView({behavior:'smooth',block:'nearest',inline:'center'}); }
+  if(stateIdx===STATES.length-1){ confetti(); sfx.chime(); }
+}
+
+/* ============================================================
+   CONFETI (canvas propio, ligero)
+============================================================ */
+function confetti(){
+  const cv=$('#confetti'); cv.style.display='block';
+  const ctx=cv.getContext('2d'); cv.width=innerWidth; cv.height=innerHeight;
+  const colors=['#00B3A6','#35E8DA','#E31E24','#F2F7F7','#FFC53D'];
+  const P=Array.from({length:140},()=>({
+    x:Math.random()*cv.width, y:-20-Math.random()*cv.height*.5,
+    w:6+Math.random()*6, h:8+Math.random()*8,
+    vy:2+Math.random()*3.5, vx:(Math.random()-.5)*2,
+    rot:Math.random()*Math.PI, vr:(Math.random()-.5)*.2,
+    c:colors[(Math.random()*colors.length)|0]
+  }));
+  let frames=0;
+  (function loop(){
+    ctx.clearRect(0,0,cv.width,cv.height);
+    P.forEach(p=>{ p.x+=p.vx; p.y+=p.vy; p.rot+=p.vr;
+      ctx.save(); ctx.translate(p.x,p.y); ctx.rotate(p.rot);
+      ctx.fillStyle=p.c; ctx.fillRect(-p.w/2,-p.h/2,p.w,p.h); ctx.restore(); });
+    if(++frames<300) requestAnimationFrame(loop);
+    else { cv.style.display='none'; }
+  })();
+}
+
+/* ============================================================
+   FIREBASE (opcional, REST — mismo patrón de Total Tools)
+============================================================ */
+function savePedido(){
+  const {projectId,apiKey,collection}=CONFIG.FIREBASE;
+  if(!projectId) return; // desactivado
+  const url=`https://firestore.googleapis.com/v1/projects/${projectId}/databases/(default)/documents/${collection}?key=${apiKey}`;
+  const f=v=>({stringValue:String(v??'')});
+  fetch(url,{method:'POST',headers:{'Content-Type':'application/json'},
+    body:JSON.stringify({fields:{
+      nombre:f(data.nombre), whatsapp:f(data.whatsapp), metodo:f(data.metodo),
+      destino:f(data.destino), dni:f(data.dni), fecha:f(data.fecha),
+      estado:f('Pedido recibido'), creado:{timestampValue:new Date().toISOString()}
+    }})}).catch(()=>{/* sin conexión: el pedido igual sale por WhatsApp */});
+}
+
+/* ============================================================
+   ARRANQUE
+============================================================ */
+$('#btnStart').addEventListener('click',()=>{
+  audio();                 // desbloquea WebAudio con el primer gesto
+  sfx.whoosh(); setTimeout(sfx.clank,350);
+  gsap.to('#welcome',{opacity:0,duration:.4,onComplete(){
+    $('#welcome').style.opacity='';
+    show('form');
+    $('#conveyor').style.visibility='visible';
+    gsap.fromTo('#conveyor',{y:-14,opacity:0},{y:0,opacity:1,duration:.5});
+    stepIdx=0; renderStep(0); setBelt(0);
+  }});
+});
+</script>
+</body>
+</html>
